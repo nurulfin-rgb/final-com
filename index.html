@@ -1101,8 +1101,7 @@
             <p id="financeFormDescription" class="text-[11px] text-slate-500 mb-3">Catat uang milik orang lain yang dititipkan kepada Anda.</p>
             <form id="financeEntryForm" onsubmit="addFinanceRecord(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div><label for="financeName" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nama</label><input id="financeName" required maxlength="100" placeholder="Nama orang" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs"></div>
-              <div><label for="financePeriod" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Periode</label><input id="financePeriod" type="month" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs"></div>
-              <div><label for="financeDate" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Tanggal</label><input id="financeDate" type="date" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs"></div>
+              <div><label for="financeDate" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Tanggal</label><input id="financeDate" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs"></div>
               <div><label for="financeAmount" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nominal (Rp)</label><input id="financeAmount" required inputmode="numeric" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs"></div>
               <div><label for="financeNote" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Keterangan</label><input id="financeNote" maxlength="250" placeholder="Keterangan (opsional)" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs"></div>
               <div class="sm:col-span-2 lg:col-span-4 flex justify-end gap-2"><button type="button" onclick="clearFinanceForm()" class="px-4 py-2.5 rounded-xl bg-white border text-xs font-bold text-slate-600">Bersihkan</button><button id="financeSubmitButton" type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 text-xs font-extrabold text-white">Simpan Data IN</button></div>
@@ -1113,7 +1112,7 @@
             <div class="flex flex-wrap gap-2"><input id="financeSearch" type="search" oninput="renderFinanceRecords(true)" placeholder="Cari nama/keterangan..." class="w-full sm:w-56 px-3 py-2 rounded-xl border border-slate-200 text-xs"><button id="financeDeleteAllButton" type="button" onclick="deleteAllFinanceRecords()" class="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold">Hapus Total IN</button></div>
           </div>
           <div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full min-w-[650px] text-left">
-            <thead class="bg-slate-50 text-[10px] uppercase text-slate-500"><tr><th class="px-3 py-3">Nama / Daftar</th><th class="px-3 py-3">Periode terakhir</th><th class="px-3 py-3 text-right">Saldo berjalan</th><th class="px-3 py-3 text-center">Riwayat</th><th class="px-3 py-3 text-center">Aksi</th></tr></thead>
+            <thead class="bg-slate-50 text-[10px] uppercase text-slate-500"><tr><th class="px-3 py-3">Nama / Daftar</th><th class="px-3 py-3">Tanggal terakhir</th><th class="px-3 py-3 text-right">Saldo berjalan</th><th class="px-3 py-3 text-center">Riwayat</th><th class="px-3 py-3 text-center">Aksi</th></tr></thead>
             <tbody id="financeTableBody" class="divide-y divide-slate-100 text-xs"><tr><td colspan="5" class="px-3 py-8 text-center text-slate-400">Belum ada data.</td></tr></tbody>
           </table></div>
           <div id="financePagination" class="flex flex-col sm:flex-row items-center justify-between gap-2">
@@ -1133,12 +1132,11 @@
           <form id="financeMovementForm" onsubmit="addFinanceMovement(event)" class="rounded-xl border bg-slate-50 p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1" for="financeMovementType">Proses</label><select id="financeMovementType" class="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs"><option value="WITHDRAW">Pengambilan uang</option><option value="DEPOSIT">Tambahan titipan</option></select></div>
             <div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1" for="financeMovementDate">Tanggal</label><input id="financeMovementDate" type="date" required class="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs"></div>
-            <div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1" for="financeMovementPeriod">Periode</label><input id="financeMovementPeriod" type="month" required class="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs"></div>
             <div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1" for="financeMovementAmount">Nominal (Rp)</label><input id="financeMovementAmount" required inputmode="numeric" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs"></div>
             <div class="sm:col-span-2"><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1" for="financeMovementNote">Keterangan</label><input id="financeMovementNote" maxlength="250" placeholder="Catatan proses (opsional)" class="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs"></div>
             <div class="sm:col-span-2 flex justify-end"><button type="submit" class="rounded-xl bg-blue-600 text-white font-bold text-xs px-4 py-2.5">Simpan Proses</button></div>
           </form>
-          <div><h4 class="font-extrabold text-sm mb-2">Riwayat pemasukan dan pengambilan</h4><div class="overflow-x-auto border rounded-xl"><table class="w-full min-w-[560px] text-xs"><thead class="bg-slate-50 text-slate-500 uppercase text-[10px]"><tr><th class="p-3 text-left">Tanggal / Periode</th><th class="p-3 text-left">Proses</th><th class="p-3 text-right">Nominal</th><th class="p-3 text-left">Keterangan</th><th class="p-3 text-right">Sisa saldo</th></tr></thead><tbody id="financeAccountHistory" class="divide-y"></tbody></table></div></div>
+          <div><h4 class="font-extrabold text-sm mb-2">Riwayat pemasukan dan pengambilan</h4><div class="overflow-x-auto border rounded-xl"><table class="w-full min-w-[560px] text-xs"><thead class="bg-slate-50 text-slate-500 uppercase text-[10px]"><tr><th class="p-3 text-left">Tanggal</th><th class="p-3 text-left">Proses</th><th class="p-3 text-right">Nominal</th><th class="p-3 text-left">Keterangan</th><th class="p-3 text-right">Sisa saldo</th><th class="p-3 text-center">Aksi</th></tr></thead><tbody id="financeAccountHistory" class="divide-y"></tbody></table></div></div>
         </div>
       </div>
     </div>
@@ -2644,9 +2642,7 @@
         function openPersonalFinanceModal() {
             openModal('personalFinanceModal');
             applyPrivacyUI();
-            const p=document.getElementById('financePeriod');
             const d=document.getElementById('financeDate');
-            if(p&&!p.value){const n=new Date();p.value=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`;}
             if(d&&!d.value)d.value=new Date().toISOString().slice(0,10);
             renderFinanceRecords(true);
         }
@@ -2679,6 +2675,10 @@
         function financeRecordDate(record) {
             return record.date || (record.createdAt ? String(record.createdAt).slice(0,10) : `${record.period || '0000-00'}-01`);
         }
+        function financePeriodFromDate(date) {
+            const value=String(date||'');
+            return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.slice(0,7) : '';
+        }
         function getFinanceAccountRecords(category, name) {
             const key=String(name||'').trim().toLocaleLowerCase('id-ID');
             return financeRecords.filter(r=>r.category===category&&String(r.name||'').trim().toLocaleLowerCase('id-ID')===key)
@@ -2693,32 +2693,32 @@
         function addFinanceRecord(event) {
             event.preventDefault();
             const name=document.getElementById('financeName').value.trim();
-            const period=document.getElementById('financePeriod').value;
-            const date=document.getElementById('financeDate').value || `${period}-01`;
+            const date=document.getElementById('financeDate').value;
+            const period=financePeriodFromDate(date);
             const amount=parseCurrencyValue(document.getElementById('financeAmount').value);
             const note=document.getElementById('financeNote').value.trim();
             if(!name)return alert('Nama wajib diisi.');
-            if(!period)return alert('Silakan pilih periode.');
+            if(!date)return alert('Silakan pilih tanggal.');
             if(amount<=0)return alert('Nominal harus lebih dari Rp 0.');
             financeRecords.unshift({id:`FIN-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,category:financeActiveCategory,name,period,date,amount,note,movement:'OPEN',createdAt:new Date().toISOString()});
             saveAllState();recalculateBalances();clearFinanceForm();renderFinanceRecords(true);
             if(appsScriptUrl)sendToGoogleSheets().catch(e=>console.error('Sinkronisasi data keuangan tertunda:',e));
         }
-        function clearFinanceForm(){document.getElementById('financeEntryForm').reset();const n=new Date();document.getElementById('financePeriod').value=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`;document.getElementById('financeDate').value=n.toISOString().slice(0,10);}
+        function clearFinanceForm(){document.getElementById('financeEntryForm').reset();document.getElementById('financeDate').value=new Date().toISOString().slice(0,10);}
         function formatFinancePeriod(p){if(!/^\d{4}-\d{2}$/.test(String(p||'')))return p||'-';const [y,m]=p.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});}
         function renderFinanceRecords(reset=false){
             const body=document.getElementById('financeTableBody');if(!body)return;if(reset)financeCurrentPage=1;
             const q=String(document.getElementById('financeSearch')?.value||'').trim().toLocaleLowerCase('id-ID');
             const names=[...new Set(financeRecords.filter(r=>r.category===financeActiveCategory).map(r=>String(r.name||'').trim()).filter(Boolean))];
             const accounts=names.map(name=>{const records=getFinanceAccountRecords(financeActiveCategory,name);const last=records[records.length-1];return {name,balance:getFinanceAccountBalance(financeActiveCategory,name),last,records};})
-              .filter(a=>!q||`${a.name} ${a.records.map(r=>r.note||'').join(' ')} ${a.records.map(r=>r.period||'').join(' ')}`.toLocaleLowerCase('id-ID').includes(q))
+              .filter(a=>!q||`${a.name} ${a.records.map(r=>r.note||'').join(' ')}`.toLocaleLowerCase('id-ID').includes(q))
               .sort((a,b)=>a.name.localeCompare(b.name,'id-ID'));
             document.getElementById('financeTotalIn').textContent=`Rp ${formatNumber(getFinanceCategoryBalance('IN'))}`;
             document.getElementById('financeTotalOut').textContent=`Rp ${formatNumber(getFinanceCategoryBalance('OUT'))}`;
             document.getElementById('financeListCount').textContent=`${accounts.length.toLocaleString('id-ID')} nama ditemukan`;
             const pages=Math.max(1,Math.ceil(accounts.length/FINANCE_RECORDS_PER_PAGE));financeCurrentPage=Math.min(Math.max(1,financeCurrentPage),pages);
             const offset=(financeCurrentPage-1)*FINANCE_RECORDS_PER_PAGE,rows=accounts.slice(offset,offset+FINANCE_RECORDS_PER_PAGE);
-            body.innerHTML=rows.length?rows.map(a=>`<tr class="hover:bg-blue-50 cursor-pointer" onclick="openFinanceAccount('${encodeURIComponent(a.name)}')"><td class="px-3 py-3 font-bold">${escapeContactHtml(a.name)}<div class="text-[10px] text-blue-600 font-semibold mt-1">Klik untuk lihat riwayat & proses</div></td><td class="px-3 py-3 whitespace-nowrap">${escapeContactHtml(formatFinancePeriod(a.last?.period))}</td><td class="px-3 py-3 text-right font-extrabold ${a.balance<0?'text-rose-600':financeActiveCategory==='IN'?'text-amber-700':'text-emerald-700'} whitespace-nowrap">Rp ${formatNumber(a.balance)}</td><td class="px-3 py-3 text-center"><button type="button" onclick="event.stopPropagation();openFinanceAccount('${encodeURIComponent(a.name)}')" class="px-3 py-2 rounded-lg bg-blue-50 text-blue-700 font-bold">Buka</button></td><td class="px-3 py-3 text-center"><button type="button" onclick="event.stopPropagation();deleteFinanceAccount('${encodeURIComponent(a.name)}')" class="px-2.5 py-2 text-rose-600 hover:bg-rose-50 rounded-lg" title="Hapus seluruh akun"><i class="fa-solid fa-trash-can"></i></button></td></tr>`).join(''):`<tr><td colspan="5" class="px-3 py-9 text-center text-slate-400">Belum ada daftar nama ${financeActiveCategory}.</td></tr>`;
+            body.innerHTML=rows.length?rows.map(a=>`<tr class="hover:bg-blue-50 cursor-pointer" onclick="openFinanceAccount('${encodeURIComponent(a.name)}')"><td class="px-3 py-3 font-bold">${escapeContactHtml(a.name)}<div class="text-[10px] text-blue-600 font-semibold mt-1">Klik untuk lihat riwayat & proses</div></td><td class="px-3 py-3 whitespace-nowrap">${escapeContactHtml(financeRecordDate(a.last))}</td><td class="px-3 py-3 text-right font-extrabold ${a.balance<0?'text-rose-600':financeActiveCategory==='IN'?'text-amber-700':'text-emerald-700'} whitespace-nowrap">Rp ${formatNumber(a.balance)}</td><td class="px-3 py-3 text-center"><button type="button" onclick="event.stopPropagation();openFinanceAccount('${encodeURIComponent(a.name)}')" class="px-3 py-2 rounded-lg bg-blue-50 text-blue-700 font-bold">Buka</button></td><td class="px-3 py-3 text-center"><button type="button" onclick="event.stopPropagation();deleteFinanceAccount('${encodeURIComponent(a.name)}')" class="px-2.5 py-2 text-rose-600 hover:bg-rose-50 rounded-lg" title="Hapus seluruh akun"><i class="fa-solid fa-trash-can"></i></button></td></tr>`).join(''):`<tr><td colspan="5" class="px-3 py-9 text-center text-slate-400">Belum ada daftar nama ${financeActiveCategory}.</td></tr>`;
             document.getElementById('financePagination').classList.toggle('hidden',accounts.length<=FINANCE_RECORDS_PER_PAGE);
             document.getElementById('financePageInfo').textContent=accounts.length?`Menampilkan ${offset+1}–${Math.min(offset+FINANCE_RECORDS_PER_PAGE,accounts.length)} dari ${accounts.length} nama · Halaman ${financeCurrentPage} dari ${pages}`:'Belum ada data';
             const holder=document.getElementById('financePageButtons');holder.replaceChildren();
@@ -2726,7 +2726,7 @@
             add('‹',financeCurrentPage-1,financeCurrentPage<=1);const first=Math.max(1,Math.min(financeCurrentPage-2,pages-4));for(let n=first;n<=Math.min(pages,first+4);n++)add(String(n),n,false,n===financeCurrentPage);add('›',financeCurrentPage+1,financeCurrentPage>=pages);
             document.getElementById('financePageJump').max=String(pages);document.getElementById('financePageJump').value='';
         }
-        function goToFinancePage(page){const q=String(document.getElementById('financeSearch')?.value||'').trim().toLocaleLowerCase('id-ID');const names=[...new Set(financeRecords.filter(r=>r.category===financeActiveCategory).map(r=>String(r.name||'').trim()).filter(Boolean))].filter(name=>getFinanceAccountRecords(financeActiveCategory,name).some(r=>!q||`${name} ${r.note||''} ${r.period||''}`.toLocaleLowerCase('id-ID').includes(q)));financeCurrentPage=Math.min(Math.max(1,Number(page)||1),Math.max(1,Math.ceil(names.length/FINANCE_RECORDS_PER_PAGE)));renderFinanceRecords(false);}
+        function goToFinancePage(page){const q=String(document.getElementById('financeSearch')?.value||'').trim().toLocaleLowerCase('id-ID');const names=[...new Set(financeRecords.filter(r=>r.category===financeActiveCategory).map(r=>String(r.name||'').trim()).filter(Boolean))].filter(name=>getFinanceAccountRecords(financeActiveCategory,name).some(r=>!q||`${name} ${r.note||''}`.toLocaleLowerCase('id-ID').includes(q)));financeCurrentPage=Math.min(Math.max(1,Number(page)||1),Math.max(1,Math.ceil(names.length/FINANCE_RECORDS_PER_PAGE)));renderFinanceRecords(false);}
         function jumpToFinancePage(e){e.preventDefault();goToFinancePage(document.getElementById('financePageJump').value);}
         function openFinanceAccount(encodedName){
             const name=decodeURIComponent(encodedName);const records=getFinanceAccountRecords(financeActiveCategory,name);if(!records.length)return;
@@ -2735,18 +2735,32 @@
             document.getElementById('financeAccountTitle').textContent=name;
             document.getElementById('financeAccountSubtitle').textContent=isIn?'Akun uang titipan · riwayat pemasukan dan pengambilan':'Akun piutang · riwayat pinjaman dan pembayaran';
             document.getElementById('financeMovementType').innerHTML=isIn?'<option value="WITHDRAW">Pengambilan uang</option><option value="DEPOSIT">Tambahan titipan</option>':'<option value="REPAY">Pembayaran / pengembalian</option><option value="LOAN">Tambahan pinjaman</option>';
-            const today=new Date().toISOString().slice(0,10);document.getElementById('financeMovementDate').value=today;document.getElementById('financeMovementPeriod').value=today.slice(0,7);document.getElementById('financeMovementAmount').value='';document.getElementById('financeMovementNote').value='';
+            const today=new Date().toISOString().slice(0,10);document.getElementById('financeMovementDate').value=today;document.getElementById('financeMovementAmount').value='';document.getElementById('financeMovementNote').value='';
             renderFinanceAccountHistory();document.getElementById('financeAccountModal').classList.remove('hidden');
         }
         function renderFinanceAccountHistory(){
             const a=window.financeActiveAccount;if(!a)return;const records=getFinanceAccountRecords(a.category,a.name);let balance=0;
             const rows=records.map(r=>{const effect=financeRecordEffect(r);balance+=(Number(r.amount)||0)*effect;let label='Saldo awal / pemasukan';if(r.movement==='WITHDRAW')label='Pengambilan uang';else if(r.movement==='DEPOSIT')label='Tambahan titipan';else if(r.movement==='REPAY')label='Pembayaran / pengembalian';else if(r.movement==='LOAN')label='Tambahan pinjaman';return {r,balance,label};}).reverse();
             document.getElementById('financeAccountBalance').textContent=`Rp ${formatNumber(getFinanceAccountBalance(a.category,a.name))}`;
-            document.getElementById('financeAccountHistory').innerHTML=rows.map(x=>`<tr><td class="p-3 whitespace-nowrap">${escapeContactHtml(x.r.date||financeRecordDate(x.r))}<div class="text-[10px] text-slate-500">${escapeContactHtml(formatFinancePeriod(x.r.period))}</div></td><td class="p-3">${x.label}</td><td class="p-3 text-right font-bold">${x.r.movement==='WITHDRAW'||x.r.movement==='REPAY'?'−':'+'} Rp ${formatNumber(Number(x.r.amount)||0)}</td><td class="p-3">${escapeContactHtml(x.r.note||'-')}</td><td class="p-3 text-right font-extrabold">Rp ${formatNumber(x.balance)}</td></tr>`).join('');
+            document.getElementById('financeAccountHistory').innerHTML=rows.map(x=>`<tr><td class="p-3 whitespace-nowrap">${escapeContactHtml(x.r.date||financeRecordDate(x.r))}</td><td class="p-3">${x.label}</td><td class="p-3 text-right font-bold">${x.r.movement==='WITHDRAW'||x.r.movement==='REPAY'?'−':'+'} Rp ${formatNumber(Number(x.r.amount)||0)}</td><td class="p-3">${escapeContactHtml(x.r.note||'-')}</td><td class="p-3 text-right font-extrabold">Rp ${formatNumber(x.balance)}</td><td class="p-3 text-center"><button type="button" onclick="deleteFinanceMovement('${encodeURIComponent(String(x.r.id))}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-[10px] font-bold hover:bg-rose-100">Hapus</button></td></tr>`).join('');
+        }
+        function deleteFinanceMovement(encodedId){
+            const id=decodeURIComponent(String(encodedId||''));
+            const record=financeRecords.find(r=>String(r.id)===id);
+            if(!record)return alert('Riwayat proses tidak ditemukan.');
+            const label=record.movement==='WITHDRAW'?'Pengambilan uang':record.movement==='DEPOSIT'?'Tambahan titipan':record.movement==='REPAY'?'Pembayaran / pengembalian':record.movement==='LOAN'?'Tambahan pinjaman':'Saldo awal / pemasukan';
+            if(!confirm(`Hapus riwayat "${label}" sebesar Rp ${formatNumber(Number(record.amount)||0)}? Saldo akun akan dihitung ulang.`))return;
+            financeRecords=financeRecords.filter(r=>String(r.id)!==id);
+            saveAllState();
+            recalculateBalances();
+            renderFinanceAccountHistory();
+            renderFinanceRecords(true);
+            if(appsScriptUrl)sendToGoogleSheets().catch(console.error);
+            alert('Riwayat berhasil dihapus dan saldo telah dihitung ulang.');
         }
         function addFinanceMovement(event){
-            event.preventDefault();const a=window.financeActiveAccount;if(!a)return;const type=document.getElementById('financeMovementType').value;const amount=parseCurrencyValue(document.getElementById('financeMovementAmount').value);const date=document.getElementById('financeMovementDate').value;const period=document.getElementById('financeMovementPeriod').value;const note=document.getElementById('financeMovementNote').value.trim();
-            if(!date||!period)return alert('Tanggal dan periode wajib diisi.');if(amount<=0)return alert('Nominal harus lebih dari Rp 0.');
+            event.preventDefault();const a=window.financeActiveAccount;if(!a)return;const type=document.getElementById('financeMovementType').value;const amount=parseCurrencyValue(document.getElementById('financeMovementAmount').value);const date=document.getElementById('financeMovementDate').value;const period=financePeriodFromDate(date);const note=document.getElementById('financeMovementNote').value.trim();
+            if(!date)return alert('Silakan pilih tanggal.');if(amount<=0)return alert('Nominal harus lebih dari Rp 0.');
             const reduces=type==='WITHDRAW'||type==='REPAY';const current=getFinanceAccountBalance(a.category,a.name);if(reduces&&amount>current)return alert(`Nominal melebihi saldo tersedia. Saldo saat ini Rp ${formatNumber(current)}.`);
             if(a.category==='IN'&&!['WITHDRAW','DEPOSIT'].includes(type))return alert('Jenis proses tidak sesuai akun IN.');if(a.category==='OUT'&&!['REPAY','LOAN'].includes(type))return alert('Jenis proses tidak sesuai akun OUT.');
             financeRecords.unshift({id:`FIN-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,category:a.category,name:a.name,period,date,amount,note,movement:type,createdAt:new Date().toISOString()});saveAllState();recalculateBalances();renderFinanceAccountHistory();renderFinanceRecords(true);if(appsScriptUrl)sendToGoogleSheets().catch(console.error);document.getElementById('financeMovementAmount').value='';document.getElementById('financeMovementNote').value='';alert('Proses berhasil disimpan. Saldo nama tersebut sudah diperbarui.');
