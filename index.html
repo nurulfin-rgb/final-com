@@ -2742,7 +2742,41 @@
             const a=window.financeActiveAccount;if(!a)return;const records=getFinanceAccountRecords(a.category,a.name);let balance=0;
             const rows=records.map(r=>{const effect=financeRecordEffect(r);balance+=(Number(r.amount)||0)*effect;let label='Saldo awal / pemasukan';if(r.movement==='WITHDRAW')label='Pengambilan uang';else if(r.movement==='DEPOSIT')label='Tambahan titipan';else if(r.movement==='REPAY')label='Pembayaran / pengembalian';else if(r.movement==='LOAN')label='Tambahan pinjaman';return {r,balance,label};}).reverse();
             document.getElementById('financeAccountBalance').textContent=`Rp ${formatNumber(getFinanceAccountBalance(a.category,a.name))}`;
-            document.getElementById('financeAccountHistory').innerHTML=rows.map(x=>`<tr><td class="p-3 whitespace-nowrap">${escapeContactHtml(x.r.date||financeRecordDate(x.r))}</td><td class="p-3">${x.label}</td><td class="p-3 text-right font-bold">${x.r.movement==='WITHDRAW'||x.r.movement==='REPAY'?'−':'+'} Rp ${formatNumber(Number(x.r.amount)||0)}</td><td class="p-3">${escapeContactHtml(x.r.note||'-')}</td><td class="p-3 text-right font-extrabold">Rp ${formatNumber(x.balance)}</td><td class="p-3 text-center"><button type="button" onclick="deleteFinanceMovement('${encodeURIComponent(String(x.r.id))}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-[10px] font-bold hover:bg-rose-100">Hapus</button></td></tr>`).join('');
+            document.getElementById('financeAccountHistory').innerHTML=rows.map(x=>`<tr><td class="p-3 whitespace-nowrap">${escapeContactHtml(x.r.date||financeRecordDate(x.r))}</td><td class="p-3">${x.label}</td><td class="p-3 text-right font-bold">${x.r.movement==='WITHDRAW'||x.r.movement==='REPAY'?'−':'+'} Rp ${formatNumber(Number(x.r.amount)||0)}</td><td class="p-3">${escapeContactHtml(x.r.note||'-')}</td><td class="p-3 text-right font-extrabold">Rp ${formatNumber(x.balance)}</td><td class="p-3 text-center whitespace-nowrap"><button type="button" onclick="editFinanceMovement('${encodeURIComponent(String(x.r.id))}')" class="px-2.5 py-1.5 mr-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-bold hover:bg-blue-100">Edit</button><button type="button" onclick="deleteFinanceMovement('${encodeURIComponent(String(x.r.id))}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-[10px] font-bold hover:bg-rose-100">Hapus</button></td></tr>`).join('');
+        }
+        function editFinanceMovement(encodedId){
+            const id=decodeURIComponent(String(encodedId||''));
+            const record=financeRecords.find(r=>String(r.id)===id);
+            if(!record)return alert('Riwayat proses tidak ditemukan.');
+            const currentAmount=Number(record.amount)||0;
+            const input=prompt(`Ubah nominal untuk ${record.name||'akun ini'}\\nNominal saat ini: Rp ${formatNumber(currentAmount)}\\n\\nMasukkan nominal baru (angka saja):`,String(currentAmount));
+            if(input===null)return;
+            const cleaned=String(input).replace(/[^0-9]/g,'');
+            const newAmount=Number(cleaned);
+            if(!cleaned||!Number.isSafeInteger(newAmount)||newAmount<=0)return alert('Nominal baru tidak valid. Masukkan angka lebih dari Rp 0.');
+            if(newAmount===currentAmount)return;
+            const oldAmount=record.amount;
+            record.amount=newAmount;
+            const accountRecords=getFinanceAccountRecords(record.category,record.name).slice().sort((a,b)=>{
+                const da=String(a.date||financeRecordDate(a)||'');
+                const db=String(b.date||financeRecordDate(b)||'');
+                return da.localeCompare(db)||(Number(a.createdAt||0)-Number(b.createdAt||0));
+            });
+            let running=0, invalid=false;
+            for(const item of accountRecords){
+                running+=(Number(item.amount)||0)*financeRecordEffect(item);
+                if(running<0){invalid=true;break;}
+            }
+            if(invalid){
+                record.amount=oldAmount;
+                return alert('Nominal tidak dapat diubah karena akan membuat saldo akun menjadi minus pada riwayat berikutnya.');
+            }
+            saveAllState();
+            recalculateBalances();
+            renderFinanceAccountHistory();
+            renderFinanceRecords(true);
+            if(appsScriptUrl)sendToGoogleSheets().catch(console.error);
+            alert(`Nominal berhasil diubah menjadi Rp ${formatNumber(newAmount)}.`);
         }
         function deleteFinanceMovement(encodedId){
             const id=decodeURIComponent(String(encodedId||''));
