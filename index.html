@@ -161,7 +161,7 @@
                 min-width: 0;
                 box-shadow: 0 3px 12px rgba(24, 54, 105, .045) !important;
             }
-            main#dashboard > div:first-child > div:nth-child(3) {
+            main#dashboard > div:first-child > div:nth-child(4) {
                 grid-column: 1 / -1;
             }
             main#dashboard > div:first-child p:first-child {
@@ -372,24 +372,10 @@
                     <span id="privacyLabel" class="hidden sm:inline">Sembunyikan</span>
                 </button>
 
-                <!-- Data Backup & Restore Dropdown / Buttons -->
-                <div class="relative inline-block text-left">
-                    <button onclick="toggleBackupMenu()" aria-label="Data dan cadangan" class="app-action-btn app-action-data bg-blue-700 hover:bg-blue-800 text-white px-3.5 py-2.5 rounded-xl text-xs font-semibold transition flex items-center space-x-2 shadow-sm">
-                        <i class="fa-solid fa-database text-sm"></i>
-                        <span class="hidden sm:inline">Data</span>
-                    </button>
-                    <div id="backupMenu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-40 text-slate-700">
-                        <button onclick="exportDataBackup()" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 text-xs font-bold flex items-center gap-2.5">
-                            <i class="fa-solid fa-download text-blue-600"></i>
-                            <span>Simpan Cadangan (.json)</span>
-                        </button>
-                        <button onclick="document.getElementById('importFileField').click()" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 text-xs font-bold flex items-center gap-2.5 border-t border-slate-100">
-                            <i class="fa-solid fa-upload text-emerald-600"></i>
-                            <span>Pulihkan Data (.json)</span>
-                        </button>
-                        <input type="file" id="importFileField" onchange="importDataBackup(event)" accept=".json" class="hidden">
-                    </div>
-                </div>
+                <!-- Menu Data Keuangan -->
+                <button onclick="openPersonalFinanceModal()" aria-label="Data keuangan" class="app-action-btn app-action-data bg-blue-700 hover:bg-blue-800 text-white px-3.5 py-2.5 rounded-xl text-xs font-semibold transition flex items-center space-x-2 shadow-sm">
+                    <i class="fa-solid fa-database text-sm"></i><span>Data</span>
+                </button>
 
                 <!-- Kontak Button -->
                 <button onclick="openModal('contactModal')" aria-label="Kontak tersimpan" class="app-action-btn app-action-contact bg-blue-700 hover:bg-blue-800 text-white px-3.5 py-2.5 rounded-xl text-xs font-semibold transition flex items-center space-x-2 shadow-sm active:scale-95">
@@ -1080,6 +1066,63 @@
     </div>
 
     <!-- ===================================================================== -->
+    <!-- MODAL DATA KEUANGAN PRIBADI -->
+    <div id="personalFinanceModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden">
+      <div class="bg-white w-full max-w-5xl max-h-[94vh] rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
+        <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0">
+          <div><h3 class="font-extrabold text-slate-900 text-base">Data Keuangan Pribadi</h3><p class="text-[11px] text-slate-500 mt-1">Kelola uang titipan dan uang yang dipinjam orang lain</p></div>
+          <button onclick="closeModal('personalFinanceModal')" class="text-slate-400 p-2" aria-label="Tutup"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <div class="p-4 sm:p-6 space-y-4 overflow-y-auto">
+          <!-- Saldo Asli dipindahkan ke menu Data, berdampingan dengan rekap IN/OUT -->
+          <div class="rounded-2xl border border-blue-200 bg-blue-50/70 p-4">
+            <div class="flex items-center justify-between">
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-blue-600">SALDO ASLI</p>
+              <span class="p-2 rounded-xl bg-white text-blue-600"><i class="fa-solid fa-scale-balanced"></i></span>
+            </div>
+            <p id="cardSaldoAsli" class="text-2xl font-extrabold text-blue-700 mt-2">Rp 0</p>
+            <p class="text-[11px] text-slate-500 mt-1">Saldo total dikurangi titipan, ditambah piutang</p>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-xl border border-amber-200 bg-amber-50 p-3"><p class="text-[10px] font-extrabold uppercase text-amber-700">Total IN · Titipan</p><p id="financeTotalIn" class="text-lg font-extrabold text-amber-800 mt-1">Rp 0</p></div>
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3"><p class="text-[10px] font-extrabold uppercase text-emerald-700">Total OUT · Piutang</p><p id="financeTotalOut" class="text-lg font-extrabold text-emerald-800 mt-1">Rp 0</p></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+            <button id="financeTabIn" type="button" onclick="setFinanceCategory('IN')" class="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-white">IN · Titipan</button>
+            <button id="financeTabOut" type="button" onclick="setFinanceCategory('OUT')" class="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600">OUT · Dipinjam Orang</button>
+            <div class="sm:ml-auto flex gap-2">
+              <button type="button" onclick="exportDataBackup()" class="px-3 py-2 rounded-lg border text-[11px] font-bold text-slate-600"><i class="fa-solid fa-download mr-1"></i> Cadangkan</button>
+              <button type="button" onclick="document.getElementById('importFileField').click()" class="px-3 py-2 rounded-lg border text-[11px] font-bold text-slate-600"><i class="fa-solid fa-upload mr-1"></i> Pulihkan</button>
+              <input type="file" id="importFileField" onchange="importDataBackup(event)" accept=".json" class="hidden">
+            </div>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <h4 id="financeFormTitle" class="text-sm font-extrabold text-slate-800 mb-1">Tambah Data IN · Uang Titipan</h4>
+            <p id="financeFormDescription" class="text-[11px] text-slate-500 mb-3">Catat uang milik orang lain yang dititipkan kepada Anda.</p>
+            <form id="financeEntryForm" onsubmit="addFinanceRecord(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div><label for="financeName" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nama</label><input id="financeName" required maxlength="100" placeholder="Nama orang" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs"></div>
+              <div><label for="financePeriod" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Periode</label><input id="financePeriod" type="month" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs"></div>
+              <div><label for="financeAmount" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nominal (Rp)</label><input id="financeAmount" required inputmode="numeric" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs"></div>
+              <div><label for="financeNote" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Keterangan</label><input id="financeNote" maxlength="250" placeholder="Keterangan (opsional)" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs"></div>
+              <div class="sm:col-span-2 lg:col-span-4 flex justify-end gap-2"><button type="button" onclick="clearFinanceForm()" class="px-4 py-2.5 rounded-xl bg-white border text-xs font-bold text-slate-600">Bersihkan</button><button id="financeSubmitButton" type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 text-xs font-extrabold text-white">Simpan Data IN</button></div>
+            </form>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
+            <div><h4 id="financeListTitle" class="text-sm font-extrabold text-slate-800">Daftar IN · Titipan</h4><p id="financeListCount" class="text-[11px] text-slate-500 mt-1">0 data</p></div>
+            <div class="flex flex-wrap gap-2"><input id="financeSearch" type="search" oninput="renderFinanceRecords(true)" placeholder="Cari nama/keterangan..." class="w-full sm:w-56 px-3 py-2 rounded-xl border border-slate-200 text-xs"><button id="financeDeleteAllButton" type="button" onclick="deleteAllFinanceRecords()" class="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold">Hapus Total IN</button></div>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full min-w-[650px] text-left">
+            <thead class="bg-slate-50 text-[10px] uppercase text-slate-500"><tr><th class="px-3 py-3">Nama</th><th class="px-3 py-3">Periode</th><th class="px-3 py-3 text-right">Nominal</th><th class="px-3 py-3">Keterangan</th><th class="px-3 py-3 text-center">Aksi</th></tr></thead>
+            <tbody id="financeTableBody" class="divide-y divide-slate-100 text-xs"><tr><td colspan="5" class="px-3 py-8 text-center text-slate-400">Belum ada data.</td></tr></tbody>
+          </table></div>
+          <div id="financePagination" class="flex flex-col sm:flex-row items-center justify-between gap-2">
+            <p id="financePageInfo" class="text-[11px] text-slate-500"></p>
+            <div class="flex items-center gap-2"><form class="flex items-center gap-1.5" onsubmit="jumpToFinancePage(event)"><label for="financePageJump" class="text-[11px] text-slate-500">Ke halaman</label><input id="financePageJump" type="number" min="1" inputmode="numeric" placeholder="No." class="w-16 h-9 rounded-lg border px-2 text-xs text-center"><button type="submit" class="h-9 px-3 rounded-lg bg-blue-600 text-white text-xs font-bold">Cari</button></form><div id="financePageButtons" class="flex items-center gap-1"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
     <!-- ===================================================================== -->
     <script>
@@ -1087,6 +1130,7 @@
         const STORAGE_KEYS = {
             TRANSACTIONS: 'finalcom_v21_transactions',
             CONTACTS: 'finalcom_v21_contacts',
+            FINANCE_RECORDS: 'finalcom_v21_personal_finance_records',
             BASE_CASH: 'finalcom_v21_base_cash',
             BASE_SETOR: 'finalcom_v21_base_setor',
             LAST_SYNC_TS: 'finalcom_v21_last_sync_ts',
@@ -1106,6 +1150,8 @@
         // Application State
         let transactions = JSON.parse(localStorage.getItem(STORAGE_KEYS.TRANSACTIONS)) || defaultTransactions;
         let contacts = JSON.parse(localStorage.getItem(STORAGE_KEYS.CONTACTS)) || defaultContacts;
+        let financeRecords = JSON.parse(localStorage.getItem(STORAGE_KEYS.FINANCE_RECORDS) || '[]');
+        if (!Array.isArray(financeRecords)) financeRecords = [];
         let baseCash = Number(localStorage.getItem(STORAGE_KEYS.BASE_CASH) ?? 86099000);
         let baseSetor = Number(localStorage.getItem(STORAGE_KEYS.BASE_SETOR) ?? 15928000);
         let lastSyncTs = Number(localStorage.getItem(STORAGE_KEYS.LAST_SYNC_TS) ?? 0);
@@ -1116,6 +1162,10 @@
         let currentCalculatedCash = 0;
         let currentCalculatedSetor = 0;
         let currentCalculatedTarik = 0;
+        let currentCalculatedOriginal = 0;
+        let financeActiveCategory = 'IN';
+        let financeCurrentPage = 1;
+        const FINANCE_RECORDS_PER_PAGE = 10;
         let deleteTargetId = null;
         let editingBalanceTarget = null;
         let activeReceiptTrx = null;
@@ -1175,7 +1225,8 @@
                     baseCash: baseCash,
                     baseSetor: baseSetor,
                     contacts: contacts,
-                    transactions: transactions
+                    transactions: transactions,
+                    financeRecords: financeRecords
                 };
 
                 await fetch(appsScriptUrl, {
@@ -1352,6 +1403,9 @@
                     const cloudTransactions = Array.isArray(data.transactions) ? data.transactions : [];
                     transactions = mergeTransactionsWithoutLoss(localTransactions, cloudTransactions);
 
+                    if (Array.isArray(data.financeRecords)) {
+                        financeRecords = mergeFinanceRecordsWithoutLoss(financeRecords, data.financeRecords);
+                    }
                     const cloudContacts = Array.isArray(data.contacts) ? data.contacts : [];
                     if (Array.isArray(data.contacts)) {
                         contacts = mergeContactsWithoutLoss(contacts, cloudContacts);
@@ -2496,17 +2550,20 @@
             }
 
             // Apply masked display to summary cards if active
+            const elOriginal = document.getElementById('cardSaldoAsli');
             const elTotal = document.getElementById('cardSaldoTotal');
             const elCash = document.getElementById('cardSaldoCash');
             const elSetor = document.getElementById('cardTotalSetor');
             const elTarik = document.getElementById('cardTotalTarik');
 
             if (isPrivacyHidden) {
+                if (elOriginal) elOriginal.innerText = 'Rp ••••••••';
                 if (elTotal) elTotal.innerText = 'Rp ••••••••';
                 if (elCash) elCash.innerText = 'Rp ••••••••';
                 if (elSetor) elSetor.innerText = 'Rp ••••••••';
                 if (elTarik) elTarik.innerText = 'Rp ••••••••';
             } else {
+                if (elOriginal) elOriginal.innerText = `Rp ${formatNumber(currentCalculatedOriginal)}`;
                 if (elTotal) elTotal.innerText = `Rp ${formatNumber(currentCalculatedTotal)}`;
                 if (elCash) elCash.innerText = `Rp ${formatNumber(currentCalculatedCash)}`;
                 if (elSetor) elSetor.innerText = `Rp ${formatNumber(currentCalculatedSetor)}`;
@@ -2533,6 +2590,9 @@
             currentCalculatedSetor = Math.max(0, baseSetor - totalSetorSum + totalTarikSum);
             currentCalculatedCash = baseCash - totalTarikSum + totalSetorSum;
             currentCalculatedTotal = currentCalculatedCash + currentCalculatedSetor;
+            const totalFinanceIn = financeRecords.filter(r => r.category === 'IN').reduce((s,r) => s + (Number(r.amount)||0), 0);
+            const totalFinanceOut = financeRecords.filter(r => r.category === 'OUT').reduce((s,r) => s + (Number(r.amount)||0), 0);
+            currentCalculatedOriginal = currentCalculatedTotal - totalFinanceIn + totalFinanceOut;
 
             applyPrivacyUI();
         }
@@ -2556,9 +2616,77 @@
         function saveAllState() {
             localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(transactions));
             localStorage.setItem(STORAGE_KEYS.CONTACTS, JSON.stringify(contacts));
+            localStorage.setItem(STORAGE_KEYS.FINANCE_RECORDS, JSON.stringify(financeRecords));
             localStorage.setItem(STORAGE_KEYS.BASE_CASH, baseCash);
             localStorage.setItem(STORAGE_KEYS.BASE_SETOR, baseSetor);
         }
+
+        function openPersonalFinanceModal() {
+            openModal('personalFinanceModal');
+            applyPrivacyUI();
+            const p=document.getElementById('financePeriod');
+            if(p&&!p.value){const n=new Date();p.value=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`;}
+            renderFinanceRecords(true);
+        }
+        function setFinanceCategory(category) {
+            financeActiveCategory=category==='OUT'?'OUT':'IN'; financeCurrentPage=1;
+            const isIn=financeActiveCategory==='IN';
+            document.getElementById('financeTabIn').className=isIn?'px-5 py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-white':'px-5 py-2.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600';
+            document.getElementById('financeTabOut').className=!isIn?'px-5 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-600 text-white':'px-5 py-2.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600';
+            document.getElementById('financeFormTitle').textContent=isIn?'Tambah Data IN · Uang Titipan':'Tambah Data OUT · Uang Dipinjam Orang';
+            document.getElementById('financeFormDescription').textContent=isIn?'Catat uang milik orang lain yang dititipkan kepada Anda.':'Catat uang milik Anda yang sedang dipinjam orang lain.';
+            document.getElementById('financeSubmitButton').textContent=isIn?'Simpan Data IN':'Simpan Data OUT';
+            document.getElementById('financeListTitle').textContent=isIn?'Daftar IN · Titipan':'Daftar OUT · Piutang';
+            document.getElementById('financeDeleteAllButton').textContent=isIn?'Hapus Total IN':'Hapus Total OUT';
+            renderFinanceRecords(true);
+        }
+        function mergeFinanceRecordsWithoutLoss(localList, cloudList) {
+            const byId = new Map();
+            [...(Array.isArray(cloudList) ? cloudList : []), ...(Array.isArray(localList) ? localList : [])].forEach(record => {
+                if (!record || typeof record !== 'object' || record.id == null) return;
+                const key = String(record.id);
+                byId.set(key, byId.has(key) ? { ...byId.get(key), ...record } : record);
+            });
+            return [...byId.values()];
+        }
+
+        function addFinanceRecord(event) {
+            event.preventDefault();
+            const name=document.getElementById('financeName').value.trim();
+            const period=document.getElementById('financePeriod').value;
+            const amount=parseCurrencyValue(document.getElementById('financeAmount').value);
+            const note=document.getElementById('financeNote').value.trim();
+            if(!name)return alert('Nama wajib diisi.');
+            if(!period)return alert('Silakan pilih periode.');
+            if(amount<=0)return alert('Nominal harus lebih dari Rp 0.');
+            financeRecords.unshift({id:`FIN-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,category:financeActiveCategory,name,period,amount,note,createdAt:new Date().toISOString()});
+            saveAllState();recalculateBalances();clearFinanceForm();renderFinanceRecords(true);
+            if(appsScriptUrl)sendToGoogleSheets().catch(e=>console.error('Sinkronisasi data keuangan tertunda:',e));
+        }
+        function clearFinanceForm(){document.getElementById('financeEntryForm').reset();const n=new Date();document.getElementById('financePeriod').value=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`;}
+        function formatFinancePeriod(p){if(!/^\d{4}-\d{2}$/.test(String(p||'')))return p||'-';const [y,m]=p.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});}
+        function renderFinanceRecords(reset=false){
+            const body=document.getElementById('financeTableBody');if(!body)return;if(reset)financeCurrentPage=1;
+            const q=String(document.getElementById('financeSearch')?.value||'').trim().toLocaleLowerCase('id-ID');
+            const filtered=financeRecords.filter(r=>r.category===financeActiveCategory&&(!q||`${r.name||''} ${r.note||''} ${r.period||''}`.toLocaleLowerCase('id-ID').includes(q)));
+            const sum=c=>financeRecords.filter(r=>r.category===c).reduce((s,r)=>s+(Number(r.amount)||0),0);
+            document.getElementById('financeTotalIn').textContent=`Rp ${formatNumber(sum('IN'))}`;
+            document.getElementById('financeTotalOut').textContent=`Rp ${formatNumber(sum('OUT'))}`;
+            document.getElementById('financeListCount').textContent=`${filtered.length.toLocaleString('id-ID')} data ditemukan`;
+            const pages=Math.max(1,Math.ceil(filtered.length/FINANCE_RECORDS_PER_PAGE));financeCurrentPage=Math.min(Math.max(1,financeCurrentPage),pages);
+            const offset=(financeCurrentPage-1)*FINANCE_RECORDS_PER_PAGE,rows=filtered.slice(offset,offset+FINANCE_RECORDS_PER_PAGE);
+            body.innerHTML=rows.length?rows.map(r=>`<tr class="hover:bg-slate-50"><td class="px-3 py-3 font-bold">${escapeContactHtml(r.name||'-')}</td><td class="px-3 py-3 whitespace-nowrap">${escapeContactHtml(formatFinancePeriod(r.period))}</td><td class="px-3 py-3 text-right font-extrabold ${financeActiveCategory==='IN'?'text-amber-700':'text-emerald-700'} whitespace-nowrap">Rp ${formatNumber(Number(r.amount)||0)}</td><td class="px-3 py-3">${escapeContactHtml(r.note||'-')}</td><td class="px-3 py-3 text-center"><button type="button" onclick="deleteFinanceRecord('${encodeURIComponent(String(r.id))}')" class="px-2.5 py-2 text-rose-600 hover:bg-rose-50 rounded-lg" title="Hapus baris"><i class="fa-solid fa-trash-can"></i></button></td></tr>`).join(''):`<tr><td colspan="5" class="px-3 py-9 text-center text-slate-400">Belum ada data ${financeActiveCategory}.</td></tr>`;
+            document.getElementById('financePagination').classList.toggle('hidden',filtered.length<=FINANCE_RECORDS_PER_PAGE);
+            document.getElementById('financePageInfo').textContent=filtered.length?`Menampilkan ${offset+1}–${Math.min(offset+FINANCE_RECORDS_PER_PAGE,filtered.length)} dari ${filtered.length} data · Halaman ${financeCurrentPage} dari ${pages}`:'Belum ada data';
+            const holder=document.getElementById('financePageButtons');holder.replaceChildren();
+            const add=(label,page,disabled=false,active=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.className=`h-9 min-w-9 px-2 rounded-lg border text-xs font-bold ${active?'bg-blue-600 border-blue-600 text-white':'bg-white border-slate-200 text-slate-600'} ${disabled?'opacity-40 cursor-not-allowed':''}`;b.addEventListener('click',()=>goToFinancePage(page));holder.appendChild(b);};
+            add('‹',financeCurrentPage-1,financeCurrentPage<=1);const first=Math.max(1,Math.min(financeCurrentPage-2,pages-4));for(let n=first;n<=Math.min(pages,first+4);n++)add(String(n),n,false,n===financeCurrentPage);add('›',financeCurrentPage+1,financeCurrentPage>=pages);
+            document.getElementById('financePageJump').max=String(pages);document.getElementById('financePageJump').value='';
+        }
+        function goToFinancePage(page){const q=String(document.getElementById('financeSearch')?.value||'').trim().toLocaleLowerCase('id-ID');const n=financeRecords.filter(r=>r.category===financeActiveCategory&&(!q||`${r.name||''} ${r.note||''} ${r.period||''}`.toLocaleLowerCase('id-ID').includes(q))).length;financeCurrentPage=Math.min(Math.max(1,Number(page)||1),Math.max(1,Math.ceil(n/FINANCE_RECORDS_PER_PAGE)));renderFinanceRecords(false);}
+        function jumpToFinancePage(e){e.preventDefault();goToFinancePage(document.getElementById('financePageJump').value);}
+        function deleteFinanceRecord(encoded){const id=decodeURIComponent(encoded),r=financeRecords.find(x=>String(x.id)===id);if(!r||!confirm(`Hapus data ${r.category} milik ${r.name}?`))return;financeRecords=financeRecords.filter(x=>String(x.id)!==id);saveAllState();recalculateBalances();renderFinanceRecords(false);if(appsScriptUrl)sendToGoogleSheets().catch(console.error);}
+        function deleteAllFinanceRecords(){const n=financeRecords.filter(r=>r.category===financeActiveCategory).length;if(!n)return alert(`Belum ada data ${financeActiveCategory} yang dapat dihapus.`);const label=financeActiveCategory==='IN'?'IN (uang titipan)':'OUT (uang dipinjam orang)';if(!confirm(`Yakin menghapus SELURUH ${n} data ${label}? Tindakan ini tidak dapat dibatalkan.`))return;financeRecords=financeRecords.filter(r=>r.category!==financeActiveCategory);saveAllState();recalculateBalances();renderFinanceRecords(true);if(appsScriptUrl)sendToGoogleSheets().catch(console.error);}
 
         function toggleBackupMenu() {
             const menu = document.getElementById('backupMenu');
@@ -2571,6 +2699,7 @@
                 timestamp: new Date().toISOString(),
                 transactions,
                 contacts,
+                financeRecords,
                 baseCash,
                 baseSetor
             };
@@ -2594,6 +2723,7 @@
                     if (parsed && Array.isArray(parsed.transactions)) {
                         transactions = parsed.transactions;
                         if (Array.isArray(parsed.contacts)) contacts = parsed.contacts;
+                        if (Array.isArray(parsed.financeRecords)) financeRecords = parsed.financeRecords;
                         if (typeof parsed.baseCash === 'number') baseCash = parsed.baseCash;
                         if (typeof parsed.baseSetor === 'number') baseSetor = parsed.baseSetor;
                         saveAllState();
