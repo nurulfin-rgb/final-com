@@ -2749,7 +2749,7 @@
             const record=financeRecords.find(r=>String(r.id)===id);
             if(!record)return alert('Riwayat proses tidak ditemukan.');
             const currentAmount=Number(record.amount)||0;
-            const input=prompt(`Ubah nominal untuk ${record.name||'akun ini'}\\nNominal saat ini: Rp ${formatNumber(currentAmount)}\\n\\nMasukkan nominal baru (angka saja):`,String(currentAmount));
+            const input=prompt(`Ubah nominal untuk ${record.name||'akun ini'}\\nNominal saat ini: Rp ${formatNumber(currentAmount)}\\n\\nMasukkan nominal baru (angka saja):`,formatNumber(currentAmount));
             if(input===null)return;
             const cleaned=String(input).replace(/[^0-9]/g,'');
             const newAmount=Number(cleaned);
