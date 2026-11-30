@@ -1079,7 +1079,9 @@
           <div class="rounded-2xl border border-blue-200 bg-blue-50/70 p-4">
             <div class="flex items-center justify-between">
               <p class="text-[10px] font-extrabold uppercase tracking-wider text-blue-600">SALDO ASLI</p>
-              <span class="p-2 rounded-xl bg-white text-blue-600"><i class="fa-solid fa-scale-balanced"></i></span>
+              <button type="button" onclick="toggleFinancePrivacy()" class="p-2 rounded-xl bg-white text-blue-600 hover:bg-blue-100 transition" title="Sembunyikan / tampilkan Saldo Asli" aria-label="Sembunyikan atau tampilkan Saldo Asli">
+                <i id="financePrivacyIcon" class="fa-solid fa-eye text-lg"></i>
+              </button>
             </div>
             <p id="cardSaldoAsli" class="text-2xl font-extrabold text-blue-700 mt-2">Rp 0</p>
             <p class="text-[11px] text-slate-500 mt-1">Saldo total dikurangi titipan, ditambah piutang</p>
@@ -1174,6 +1176,7 @@
         let baseSetor = Number(localStorage.getItem(STORAGE_KEYS.BASE_SETOR) ?? INITIAL_BACKUP_DATA.baseSetor ?? 15928000);
         let lastSyncTs = Number(localStorage.getItem(STORAGE_KEYS.LAST_SYNC_TS) ?? 0);
         let isPrivacyHidden = localStorage.getItem(STORAGE_KEYS.PRIVACY) === 'true';
+        let isFinancePrivacyHidden = localStorage.getItem('finalcom_v23_finance_privacy') === 'true';
         let appsScriptUrl = localStorage.getItem(STORAGE_KEYS.APPS_SCRIPT_URL) || '';
 
         let currentCalculatedTotal = 0;
@@ -2703,6 +2706,37 @@
             applyPrivacyUI();
         }
 
+        function toggleFinancePrivacy() {
+            isFinancePrivacyHidden = !isFinancePrivacyHidden;
+            localStorage.setItem('finalcom_v23_finance_privacy', String(isFinancePrivacyHidden));
+            applyFinancePrivacyUI();
+        }
+
+        function applyFinancePrivacyUI() {
+            const mask = 'Rp ••••••••';
+            const value = document.getElementById('cardSaldoAsli');
+            const totalIn = document.getElementById('financeTotalIn');
+            const totalOut = document.getElementById('financeTotalOut');
+            const icon = document.getElementById('financePrivacyIcon');
+
+            // Privasi menu Data berdiri sendiri: Saldo Asli, Total IN, dan Total OUT.
+            if (value) value.textContent = isFinancePrivacyHidden
+                ? mask
+                : `Rp ${formatNumber(currentCalculatedOriginal)}`;
+            if (totalIn) totalIn.textContent = isFinancePrivacyHidden
+                ? mask
+                : `Rp ${formatNumber(getFinanceCategoryBalance('IN'))}`;
+            if (totalOut) totalOut.textContent = isFinancePrivacyHidden
+                ? mask
+                : `Rp ${formatNumber(getFinanceCategoryBalance('OUT'))}`;
+
+            if (icon) {
+                icon.className = isFinancePrivacyHidden
+                    ? 'fa-solid fa-eye-slash text-lg'
+                    : 'fa-solid fa-eye text-lg';
+            }
+        }
+
         function applyPrivacyUI() {
             const icon = document.getElementById('privacyIcon');
             const label = document.getElementById('privacyLabel');
@@ -2718,20 +2752,17 @@
             }
 
             // Apply masked display to summary cards if active
-            const elOriginal = document.getElementById('cardSaldoAsli');
             const elTotal = document.getElementById('cardSaldoTotal');
             const elCash = document.getElementById('cardSaldoCash');
             const elSetor = document.getElementById('cardTotalSetor');
             const elTarik = document.getElementById('cardTotalTarik');
 
             if (isPrivacyHidden) {
-                if (elOriginal) elOriginal.innerText = 'Rp ••••••••';
                 if (elTotal) elTotal.innerText = 'Rp ••••••••';
                 if (elCash) elCash.innerText = 'Rp ••••••••';
                 if (elSetor) elSetor.innerText = 'Rp ••••••••';
                 if (elTarik) elTarik.innerText = 'Rp ••••••••';
             } else {
-                if (elOriginal) elOriginal.innerText = `Rp ${formatNumber(currentCalculatedOriginal)}`;
                 if (elTotal) elTotal.innerText = `Rp ${formatNumber(currentCalculatedTotal)}`;
                 if (elCash) elCash.innerText = `Rp ${formatNumber(currentCalculatedCash)}`;
                 if (elSetor) elSetor.innerText = `Rp ${formatNumber(currentCalculatedSetor)}`;
@@ -2763,6 +2794,7 @@
             currentCalculatedOriginal = currentCalculatedTotal - totalFinanceIn + totalFinanceOut;
 
             applyPrivacyUI();
+            applyFinancePrivacyUI();
         }
 
         function formatNumber(num) {
@@ -2793,6 +2825,7 @@
         function openPersonalFinanceModal() {
             openModal('personalFinanceModal');
             applyPrivacyUI();
+            applyFinancePrivacyUI();
             const d=document.getElementById('financeDate');
             if(d&&!d.value)d.value=new Date().toISOString().slice(0,10);
             renderFinanceRecords(true);
@@ -2866,6 +2899,7 @@
               .sort((a,b)=>a.name.localeCompare(b.name,'id-ID'));
             document.getElementById('financeTotalIn').textContent=`Rp ${formatNumber(getFinanceCategoryBalance('IN'))}`;
             document.getElementById('financeTotalOut').textContent=`Rp ${formatNumber(getFinanceCategoryBalance('OUT'))}`;
+            applyFinancePrivacyUI();
             document.getElementById('financeListCount').textContent=`${accounts.length.toLocaleString('id-ID')} nama ditemukan`;
             const pages=Math.max(1,Math.ceil(accounts.length/FINANCE_RECORDS_PER_PAGE));financeCurrentPage=Math.min(Math.max(1,financeCurrentPage),pages);
             const offset=(financeCurrentPage-1)*FINANCE_RECORDS_PER_PAGE,rows=accounts.slice(offset,offset+FINANCE_RECORDS_PER_PAGE);
