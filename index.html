@@ -1201,6 +1201,18 @@
         let supabaseSyncReady = false;
         let applyingRemoteState = false;
         let lastAppliedCloudUpdate = 0;
+        // ID transaksi yang sudah dihapus di cloud; mencegah transaksi lama muncul kembali.
+        let deletedTransactionIds = [];
+
+        function filterDeletedTransactions(list, deletedIds = deletedTransactionIds) {
+            const deleted = new Set((Array.isArray(deletedIds) ? deletedIds : []).map(String));
+            return (Array.isArray(list) ? list : []).filter(item => {
+                if (!item || typeof item !== 'object') return false;
+                const id = item.id !== undefined && item.id !== null ? String(item.id) : '';
+                const processId = item.processId !== undefined && item.processId !== null ? String(item.processId) : '';
+                return !deleted.has(id) && (!processId || !deleted.has(processId));
+            });
+        }
 
         function setSupabaseSyncStatus(label, state='pending') {
             const text = document.getElementById('supabaseSyncText');
@@ -1216,6 +1228,7 @@
                 transactions: Array.isArray(transactions) ? transactions : [],
                 contacts: Array.isArray(contacts) ? contacts : [],
                 financeRecords: Array.isArray(financeRecords) ? financeRecords : [],
+                deletedTransactionIds: Array.isArray(deletedTransactionIds) ? deletedTransactionIds : [],
                 baseCash: Number(baseCash) || 0,
                 baseSetor: Number(baseSetor) || 0,
                 updatedAt: Date.now(),
@@ -1231,9 +1244,14 @@
                 // Gabungkan data remote dengan data lokal berdasarkan ID.
                 // Ini mencegah event realtime dari perangkat lain menghapus transaksi
                 // yang baru saja dibuat di perangkat ini.
+                deletedTransactionIds = Array.isArray(state.deletedTransactionIds)
+                    ? [...new Set(state.deletedTransactionIds.map(String))]
+                    : deletedTransactionIds;
+                const localActiveTransactions = filterDeletedTransactions(transactions, deletedTransactionIds);
+                const cloudActiveTransactions = filterDeletedTransactions(state.transactions, deletedTransactionIds);
                 transactions = typeof mergeTransactionsWithoutLoss === 'function'
-                    ? mergeTransactionsWithoutLoss(transactions, state.transactions)
-                    : state.transactions;
+                    ? mergeTransactionsWithoutLoss(localActiveTransactions, cloudActiveTransactions)
+                    : cloudActiveTransactions;
                 contacts = typeof mergeContactsWithoutLoss === 'function'
                     ? mergeContactsWithoutLoss(contacts, state.contacts)
                     : state.contacts;
@@ -1273,8 +1291,14 @@
                 lastAppliedCloudUpdate = Number(data.updatedAt) || snapshot.updatedAt;
                 // Ambil hasil gabungan server agar perangkat ini langsung mengetahui
                 // transaksi yang dikirim perangkat lain pada waktu bersamaan.
+                if (Array.isArray(data.deletedTransactionIds)) {
+                    deletedTransactionIds = [...new Set(data.deletedTransactionIds.map(String))];
+                }
                 if (Array.isArray(data.transactions)) {
-                    transactions = mergeTransactionsWithoutLoss(transactions, data.transactions);
+                    transactions = mergeTransactionsWithoutLoss(
+                        filterDeletedTransactions(transactions, deletedTransactionIds),
+                        filterDeletedTransactions(data.transactions, deletedTransactionIds)
+                    );
                     localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(transactions));
                     recalculateBalances();
                     populatePeriodYears();
@@ -1928,7 +1952,7 @@
             void syncTransactionInBackground(contactForCloudSync);
         }
 
-        // Delete Confirmation Logic
+        // Delete Confirmation Logic — penghapusan dilakukan atomik di Supabase.
         function promptDeleteTransaction(id) {
             deleteTargetId = id;
             openModal('deleteConfirmModal');
@@ -1940,37 +1964,33 @@
         }
 
         async function executeDeleteTransaction() {
-            if (deleteTargetId === null) return;
-            transactions = transactions.filter(t => t.id !== deleteTargetId);
-            saveAllState();
-            recalculateBalances();
-            renderTable();
-            closeDeleteConfirm();
-            
-            // Langsung sinkronkan perubahan ke cloud spreadsheet secara instan
-            await sendToGoogleSheets();
-        }
-        // Delete Confirmation Logic
-        function promptDeleteTransaction(id) {
-            deleteTargetId = id;
-            openModal('deleteConfirmModal');
-        }
-
-        function closeDeleteConfirm() {
-            deleteTargetId = null;
-            closeModal('deleteConfirmModal');
-        }
-
-        async function executeDeleteTransaction() {
-            if (deleteTargetId === null) return;
-            transactions = transactions.filter(t => t.id !== deleteTargetId);
-            saveAllState();
-            recalculateBalances();
-            renderTable();
-            closeDeleteConfirm();
-            
-            // Langsung sinkronkan perubahan ke cloud spreadsheet secara instan
-            await sendToGoogleSheets();
+            if (deleteTargetId === null || deleteTargetId === undefined) return;
+            const idToDelete = String(deleteTargetId);
+            const button = document.querySelector('#deleteConfirmModal button[onclick="executeDeleteTransaction()"]');
+            if (button) { button.disabled = true; button.textContent = 'Menghapus...'; }
+            try {
+                if (!supabaseClient || !supabaseSyncReady) {
+                    throw new Error('Supabase belum terhubung. Data belum dihapus. Silakan coba lagi saat status Online.');
+                }
+                const { data, error } = await supabaseClient.rpc('finalcom_delete_transaction', {
+                    p_id: idToDelete
+                });
+                if (error) throw error;
+                if (!data || !Array.isArray(data.transactions)) {
+                    throw new Error('Supabase tidak mengembalikan hasil penghapusan yang valid.');
+                }
+                applySupabaseState(data);
+                lastAppliedCloudUpdate = Number(data.updatedAt) || Date.now();
+                setSupabaseSyncStatus('Transaksi dihapus', 'ok');
+                closeDeleteConfirm();
+                alert('Transaksi berhasil dihapus dan disinkronkan ke semua perangkat.');
+            } catch (error) {
+                console.error('Gagal menghapus transaksi di Supabase:', error);
+                setSupabaseSyncStatus('Gagal menghapus', 'error');
+                alert('Transaksi belum berhasil dihapus dari Supabase.\n\n' + (error.message || error));
+            } finally {
+                if (button) { button.disabled = false; button.textContent = 'Ya, Hapus'; }
+            }
         }
 
         // Filter periode riwayat transaksi: bulan, tahun, dan rentang tanggal.
