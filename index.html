@@ -641,19 +641,6 @@
                 <div id="recipientBox" class="p-5 bg-slate-50/70 border border-slate-200/90 rounded-2xl space-y-4">
                     <p class="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider">DATA PENERIMA & KONTAK SAVED</p>
 
-                    <!-- Input Pencarian Kontak dengan Auto-Fill Dropdown -->
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-                            <i class="fa-solid fa-magnifying-glass text-sm"></i>
-                        </span>
-                        <input type="text" id="contactSearchBox" oninput="filterContactSuggestions()" onfocus="filterContactSuggestions()" placeholder="Cari Kontak Tersimpan..." autocomplete="off" class="w-full pl-11 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 transition">
-                        
-                        <!-- Hasil Pencarian Kontak Dropdown -->
-                        <div id="contactSuggestionDropdown" role="listbox" aria-label="Daftar kontak tersimpan" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg z-50 max-h-56 overflow-y-auto divide-y divide-slate-100">
-                            <!-- Diisi otomatis via JS -->
-                        </div>
-                    </div>
-
                     <!-- Baris 3 Kolom: NAMA PEMILIK, NAMA BANK, NO REKENING -->
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="relative" id="recipientNameFieldWrap">
@@ -852,7 +839,6 @@
                         <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">PENERIMA</p>
                         <p id="rcpPenerima" class="font-bold text-slate-900 uppercase">A/N -</p>
                         <p id="rcpBank" class="font-bold text-slate-900 uppercase">BANK -</p>
-                        <p id="rcpRek" class="text-slate-700">REK: -</p>
                     </div>
 
                     <!-- Rincian SAMSAT ONLINE -->
@@ -867,10 +853,18 @@
 
                     <!-- Catatan Section (Tarik Tunai) -->
                     <div id="rcpCatatanBlock" class="hidden pt-3 space-y-0.5 text-[11px]">
-                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">KETERANGAN</p>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">CATATAN</p>
                         <p id="rcpCatatanText" class="font-bold text-slate-900 uppercase">TARIK TUNAI</p>
                     </div>
 
+                    <!-- Nomor rekening, lalu keterangan tepat di bawahnya -->
+                    <div id="rcpRekBlock" class="hidden pt-1 text-[11px]">
+                        <p id="rcpRek" class="text-slate-700">REK: -</p>
+                    </div>
+                    <div id="rcpSetorCatatanBlock" class="hidden pt-1 space-y-0.5 text-[11px]">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">CATATAN</p>
+                        <p id="rcpSetorCatatanText" class="font-bold text-slate-900 uppercase break-words">-</p>
+                    </div>
                     <!-- Pengirim Section -->
                     <div class="pt-3.5 pb-1 space-y-0.5 text-[11px]">
                         <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">PENGIRIM</p>
@@ -1657,7 +1651,6 @@
         function openNewTransactionModal() {
             document.getElementById('selectTipe').value = 'SETOR TUNAI';
             document.getElementById('inputNominal').value = '';
-            document.getElementById('contactSearchBox').value = '';
             document.getElementById('inputPenerima').value = '';
             document.getElementById('inputBank').value = '';
             updateBankPickerButton('inputBank');
@@ -1722,7 +1715,6 @@
             document.getElementById('inputBank').value = contact.bank || '';
             updateBankPickerButton('inputBank');
             document.getElementById('inputRekening').value = contact.rek || '';
-            document.getElementById('contactSearchBox').value = `${contact.name || ''} (${contact.bank || ''})`;
             closeContactSuggestions();
         }
 
@@ -1815,19 +1807,6 @@
 
         document.addEventListener('keydown', function(event) {
             if (event.key === 'Escape') closeRecipientNameSuggestions();
-        });
-
-        // Klik di luar daftar menutup dropdown saja, bukan form transaksi.
-        document.addEventListener('pointerdown', function(event) {
-            const dropdown = document.getElementById('contactSuggestionDropdown');
-            const searchBox = document.getElementById('contactSearchBox');
-            if (!dropdown || dropdown.classList.contains('hidden')) return;
-            if (dropdown.contains(event.target) || searchBox === event.target) return;
-            closeContactSuggestions();
-        });
-
-        document.addEventListener('keydown', function(event) {
-            if (event.key === 'Escape') closeContactSuggestions();
         });
 
         function onTipeChange() {
@@ -2240,27 +2219,34 @@
 
             const penerimaBlock = document.getElementById('rcpPenerimaBlock');
             const catatanBlock = document.getElementById('rcpCatatanBlock');
+            const setorCatatanBlock = document.getElementById('rcpSetorCatatanBlock');
+            const rekBlock = document.getElementById('rcpRekBlock');
             const samsatBlock = document.getElementById('rcpSamsatBlock');
 
+            penerimaBlock.classList.add('hidden');
+            catatanBlock.classList.add('hidden');
+            setorCatatanBlock.classList.add('hidden');
+            rekBlock.classList.add('hidden');
+            samsatBlock.classList.add('hidden');
+
             if (trx.tipe === 'SAMSAT ONLINE') {
-                penerimaBlock.classList.add('hidden');
-                catatanBlock.classList.add('hidden');
                 samsatBlock.classList.remove('hidden');
                 const d = trx.samsatDetails || {};
                 document.getElementById('rcpSamsatRegistrasi').innerText = d.registrasi || '-';
                 document.getElementById('rcpSamsatPajak').innerText = `Rp ${formatNumber(d.pajak || 0)}`;
                 document.getElementById('rcpSamsatCetakNominal').innerText = `Rp ${formatNumber(d.cetakPajakNominal || 0)}`;
             } else if (trx.tipe === 'TARIK TUNAI') {
-                penerimaBlock.classList.add('hidden');
-                samsatBlock.classList.add('hidden');
                 catatanBlock.classList.remove('hidden');
                 document.getElementById('rcpCatatanText').innerText = trx.catatan || 'TARIK TUNAI';
             } else {
-                catatanBlock.classList.add('hidden');
-                samsatBlock.classList.add('hidden');
                 penerimaBlock.classList.remove('hidden');
                 document.getElementById('rcpPenerima').innerText = `A/N ${trx.penerima || '-'}`;
                 document.getElementById('rcpBank').innerText = formatReceiptBankName(trx.bank);
+                if (trx.catatan && String(trx.catatan).trim()) {
+                    setorCatatanBlock.classList.remove('hidden');
+                    document.getElementById('rcpSetorCatatanText').innerText = trx.catatan;
+                }
+                rekBlock.classList.remove('hidden');
                 document.getElementById('rcpRek').innerText = `REK: ${trx.rekening || '-'}`;
             }
 
@@ -2410,15 +2396,21 @@
                 text += 'ADMIN BANK: Rp 6.000\n';
                 text += `CETAK PAJAK STNK: Rp ${formatNumber(d.cetakPajakNominal || 0)}\\n`;
             } else if (trx.tipe === 'TARIK TUNAI') {
-                text += 'KETERANGAN\n';
+                text += 'CATATAN\n';
                 text += BOLD_ON + `${(trx.catatan || 'TARIK TUNAI').toUpperCase()}\n` + BOLD_OFF;
             } else {
                 text += 'PENERIMA\n';
                 text += BOLD_ON + `A/N ${(trx.penerima || '-').toUpperCase()}\n` + BOLD_OFF;
                 text += BOLD_ON + `${formatReceiptBankName(trx.bank)}\n` + BOLD_OFF;
-                text += `REK: ${trx.rekening || '-'}\n`;
             }
 
+            if (trx.tipe === 'SETOR TUNAI') {
+                text += `REK: ${trx.rekening || '-'}\n`;
+                if (trx.catatan && String(trx.catatan).trim()) {
+                    text += 'CATATAN\n';
+                    text += BOLD_ON + `${String(trx.catatan).toUpperCase()}\n` + BOLD_OFF;
+                }
+            }
             text += '\nPENGIRIM\n';
             text += BOLD_ON + `A/N ${trx.pengirim.toUpperCase()}\n` + BOLD_OFF;
             text += LINE;
@@ -2488,8 +2480,6 @@
             const accountInput = document.getElementById('inputRekening');
             if (accountInput) accountInput.value = contact.rek || '';
 
-            const contactSearch = document.getElementById('contactSearchBox');
-            if (contactSearch) contactSearch.value = `${contact.name || ''} (${contact.bank || 'TUNAI'})`;
 
             closeRecipientNameSuggestions();
             closeContactSuggestions();
