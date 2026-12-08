@@ -861,12 +861,12 @@
                     <div id="rcpRekBlock" class="hidden pt-1 text-[11px]">
                         <p id="rcpRek" class="text-slate-700">REK: -</p>
                     </div>
-                    <div id="rcpSetorCatatanBlock" class="hidden pt-3 pb-1 space-y-0.5 text-[11px]">
+                    <div id="rcpSetorCatatanBlock" class="hidden pt-3 pb-3 space-y-0.5 text-[11px]">
                         <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">CATATAN</p>
                         <p id="rcpSetorCatatanText" class="font-bold text-slate-900 uppercase break-words">-</p>
                     </div>
                     <!-- Pengirim Section -->
-                    <div class="pt-2.5 pb-1 space-y-0.5 text-[11px]">
+                    <div class="pt-3.5 pb-1 space-y-0.5 text-[11px]">
                         <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">PENGIRIM</p>
                         <p id="rcpPengirim" class="font-bold text-slate-900 uppercase">A/N -</p>
                     </div>
@@ -1928,10 +1928,9 @@
             void syncTransactionInBackground(contactForCloudSync);
         }
 
-        // Delete Confirmation Logic — ID dibandingkan sebagai string agar aman
-        // untuk ID numerik maupun ID yang diterima kembali sebagai teks dari Supabase.
+        // Delete Confirmation Logic
         function promptDeleteTransaction(id) {
-            deleteTargetId = String(id);
+            deleteTargetId = id;
             openModal('deleteConfirmModal');
         }
 
@@ -1942,44 +1941,36 @@
 
         async function executeDeleteTransaction() {
             if (deleteTargetId === null) return;
-            const idToDelete = String(deleteTargetId);
-            const existed = transactions.some(t => String(t.id) === idToDelete);
-            if (!existed) {
-                closeDeleteConfirm();
-                alert('Transaksi tidak ditemukan. Muat ulang data lalu coba lagi.');
-                return;
-            }
-
-            // Hapus segera dari tampilan dan simpan ke perangkat.
-            transactions = transactions.filter(t => String(t.id) !== idToDelete);
+            transactions = transactions.filter(t => t.id !== deleteTargetId);
             saveAllState();
             recalculateBalances();
             renderTable();
             closeDeleteConfirm();
+            
+            // Langsung sinkronkan perubahan ke cloud spreadsheet secara instan
+            await sendToGoogleSheets();
+        }
+        // Delete Confirmation Logic
+        function promptDeleteTransaction(id) {
+            deleteTargetId = id;
+            openModal('deleteConfirmModal');
+        }
 
-            try {
-                // Hapus juga dari snapshot Supabase secara atomik.
-                if (supabaseClient && supabaseSyncReady) {
-                    const { data, error } = await supabaseClient.rpc('finalcom_delete_transaction', {
-                        p_id: idToDelete
-                    });
-                    if (error) throw error;
-                    if (data && Array.isArray(data.transactions)) {
-                        transactions = data.transactions;
-                        localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(transactions));
-                        recalculateBalances();
-                        renderTable();
-                    }
-                    setSupabaseSyncStatus('Transaksi dihapus', 'ok');
-                } else {
-                    scheduleSupabaseSync();
-                }
-                await sendToGoogleSheets();
-            } catch (error) {
-                console.error('Gagal menghapus transaksi dari Supabase:', error);
-                setSupabaseSyncStatus('Gagal menghapus dari cloud', 'error');
-                alert('Transaksi dihapus dari perangkat ini, tetapi penghapusan cloud gagal. Periksa koneksi dan coba lagi.');
-            }
+        function closeDeleteConfirm() {
+            deleteTargetId = null;
+            closeModal('deleteConfirmModal');
+        }
+
+        async function executeDeleteTransaction() {
+            if (deleteTargetId === null) return;
+            transactions = transactions.filter(t => t.id !== deleteTargetId);
+            saveAllState();
+            recalculateBalances();
+            renderTable();
+            closeDeleteConfirm();
+            
+            // Langsung sinkronkan perubahan ke cloud spreadsheet secara instan
+            await sendToGoogleSheets();
         }
 
         // Filter periode riwayat transaksi: bulan, tahun, dan rentang tanggal.
@@ -2421,7 +2412,7 @@
                     text += BOLD_ON + `${String(trx.catatan).toUpperCase()}\n` + BOLD_OFF;
                 }
             }
-            text += '\nPENGIRIM\n';
+            text += '\n\nPENGIRIM\n';
             text += BOLD_ON + `A/N ${trx.pengirim.toUpperCase()}\n` + BOLD_OFF;
             text += LINE;
             text += BOLD_ON + 'BERHASIL\n' + BOLD_OFF;
@@ -2933,4 +2924,174 @@
             const q=String(document.getElementById('financeSearch')?.value||'').trim().toLocaleLowerCase('id-ID');
             const names=[...new Set(financeRecords.filter(r=>r.category===financeActiveCategory).map(r=>String(r.name||'').trim()).filter(Boolean))];
             const accounts=names.map(name=>{const records=getFinanceAccountRecords(financeActiveCategory,name);const last=records[records.length-1];return {name,balance:getFinanceAccountBalance(financeActiveCategory,name),last,records};})
-              .filter(a=>!q||`${a.name} $
+              .filter(a=>!q||`${a.name} ${a.records.map(r=>r.note||'').join(' ')}`.toLocaleLowerCase('id-ID').includes(q))
+              .sort((a,b)=>a.name.localeCompare(b.name,'id-ID'));
+            document.getElementById('financeTotalIn').textContent=`Rp ${formatNumber(getFinanceCategoryBalance('IN'))}`;
+            document.getElementById('financeTotalOut').textContent=`Rp ${formatNumber(getFinanceCategoryBalance('OUT'))}`;
+            applyFinancePrivacyUI();
+            document.getElementById('financeListCount').textContent=`${accounts.length.toLocaleString('id-ID')} nama ditemukan`;
+            const pages=Math.max(1,Math.ceil(accounts.length/FINANCE_RECORDS_PER_PAGE));financeCurrentPage=Math.min(Math.max(1,financeCurrentPage),pages);
+            const offset=(financeCurrentPage-1)*FINANCE_RECORDS_PER_PAGE,rows=accounts.slice(offset,offset+FINANCE_RECORDS_PER_PAGE);
+            body.innerHTML=rows.length?rows.map(a=>`<tr class="hover:bg-blue-50 cursor-pointer" onclick="openFinanceAccount('${encodeURIComponent(a.name)}')"><td class="px-3 py-3 font-bold">${escapeContactHtml(a.name)}<div class="text-[10px] text-blue-600 font-semibold mt-1">Klik untuk lihat riwayat & proses</div></td><td class="px-3 py-3 whitespace-nowrap">${escapeContactHtml(financeRecordDate(a.last))}</td><td class="px-3 py-3 text-right font-extrabold ${a.balance<0?'text-rose-600':financeActiveCategory==='IN'?'text-amber-700':'text-emerald-700'} whitespace-nowrap">Rp ${formatNumber(a.balance)}</td><td class="px-3 py-3 text-center"><button type="button" onclick="event.stopPropagation();openFinanceAccount('${encodeURIComponent(a.name)}')" class="px-3 py-2 rounded-lg bg-blue-50 text-blue-700 font-bold">Buka</button></td><td class="px-3 py-3 text-center"><button type="button" onclick="event.stopPropagation();deleteFinanceAccount('${encodeURIComponent(a.name)}')" class="px-2.5 py-2 text-rose-600 hover:bg-rose-50 rounded-lg" title="Hapus seluruh akun"><i class="fa-solid fa-trash-can"></i></button></td></tr>`).join(''):`<tr><td colspan="5" class="px-3 py-9 text-center text-slate-400">Belum ada daftar nama ${financeActiveCategory}.</td></tr>`;
+            document.getElementById('financePagination').classList.toggle('hidden',accounts.length<=FINANCE_RECORDS_PER_PAGE);
+            document.getElementById('financePageInfo').textContent=accounts.length?`Menampilkan ${offset+1}–${Math.min(offset+FINANCE_RECORDS_PER_PAGE,accounts.length)} dari ${accounts.length} nama · Halaman ${financeCurrentPage} dari ${pages}`:'Belum ada data';
+            const holder=document.getElementById('financePageButtons');holder.replaceChildren();
+            const add=(label,page,disabled=false,active=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.className=`h-9 min-w-9 px-2 rounded-lg border text-xs font-bold ${active?'bg-blue-600 border-blue-600 text-white':'bg-white border-slate-200 text-slate-600'} ${disabled?'opacity-40 cursor-not-allowed':''}`;b.addEventListener('click',()=>goToFinancePage(page));holder.appendChild(b);};
+            add('‹',financeCurrentPage-1,financeCurrentPage<=1);const first=Math.max(1,Math.min(financeCurrentPage-2,pages-4));for(let n=first;n<=Math.min(pages,first+4);n++)add(String(n),n,false,n===financeCurrentPage);add('›',financeCurrentPage+1,financeCurrentPage>=pages);
+            document.getElementById('financePageJump').max=String(pages);document.getElementById('financePageJump').value='';
+        }
+        function goToFinancePage(page){const q=String(document.getElementById('financeSearch')?.value||'').trim().toLocaleLowerCase('id-ID');const names=[...new Set(financeRecords.filter(r=>r.category===financeActiveCategory).map(r=>String(r.name||'').trim()).filter(Boolean))].filter(name=>getFinanceAccountRecords(financeActiveCategory,name).some(r=>!q||`${name} ${r.note||''}`.toLocaleLowerCase('id-ID').includes(q)));financeCurrentPage=Math.min(Math.max(1,Number(page)||1),Math.max(1,Math.ceil(names.length/FINANCE_RECORDS_PER_PAGE)));renderFinanceRecords(false);}
+        function jumpToFinancePage(e){e.preventDefault();goToFinancePage(document.getElementById('financePageJump').value);}
+        function openFinanceAccount(encodedName){
+            const name=decodeURIComponent(encodedName);const records=getFinanceAccountRecords(financeActiveCategory,name);if(!records.length)return;
+            window.financeActiveAccount={category:financeActiveCategory,name};
+            const isIn=financeActiveCategory==='IN';
+            document.getElementById('financeAccountTitle').textContent=name;
+            document.getElementById('financeAccountSubtitle').textContent=isIn?'Akun uang titipan · riwayat pemasukan dan pengambilan':'Akun piutang · riwayat pinjaman dan pembayaran';
+            document.getElementById('financeMovementType').innerHTML=isIn?'<option value="WITHDRAW">Pengambilan uang</option><option value="DEPOSIT">Tambahan titipan</option>':'<option value="REPAY">Pembayaran / pengembalian</option><option value="LOAN">Tambahan pinjaman</option>';
+            const today=new Date().toISOString().slice(0,10);document.getElementById('financeMovementDate').value=today;document.getElementById('financeMovementAmount').value='';document.getElementById('financeMovementNote').value='';
+            renderFinanceAccountHistory();document.getElementById('financeAccountModal').classList.remove('hidden');
+        }
+        function renderFinanceAccountHistory(){
+            const a=window.financeActiveAccount;if(!a)return;const records=getFinanceAccountRecords(a.category,a.name);let balance=0;
+            const rows=records.map(r=>{const effect=financeRecordEffect(r);balance+=(Number(r.amount)||0)*effect;let label='Saldo awal / pemasukan';if(r.movement==='WITHDRAW')label='Pengambilan uang';else if(r.movement==='DEPOSIT')label='Tambahan titipan';else if(r.movement==='REPAY')label='Pembayaran / pengembalian';else if(r.movement==='LOAN')label='Tambahan pinjaman';return {r,balance,label};}).reverse();
+            document.getElementById('financeAccountBalance').textContent=`Rp ${formatNumber(getFinanceAccountBalance(a.category,a.name))}`;
+            document.getElementById('financeAccountHistory').innerHTML=rows.map(x=>`<tr><td class="p-3 whitespace-nowrap">${escapeContactHtml(x.r.date||financeRecordDate(x.r))}</td><td class="p-3">${x.label}</td><td class="p-3 text-right font-bold">${x.r.movement==='WITHDRAW'||x.r.movement==='REPAY'?'−':'+'} Rp ${formatNumber(Number(x.r.amount)||0)}</td><td class="p-3">${escapeContactHtml(x.r.note||'-')}</td><td class="p-3 text-right font-extrabold">Rp ${formatNumber(x.balance)}</td><td class="p-3 text-center whitespace-nowrap"><button type="button" onclick="editFinanceMovement('${encodeURIComponent(String(x.r.id))}')" class="px-2.5 py-1.5 mr-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-bold hover:bg-blue-100">Edit</button><button type="button" onclick="deleteFinanceMovement('${encodeURIComponent(String(x.r.id))}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-[10px] font-bold hover:bg-rose-100">Hapus</button></td></tr>`).join('');
+        }
+        function editFinanceMovement(encodedId){
+            const id=decodeURIComponent(String(encodedId||''));
+            const record=financeRecords.find(r=>String(r.id)===id);
+            if(!record)return alert('Riwayat proses tidak ditemukan.');
+            const currentAmount=Number(record.amount)||0;
+            const input=prompt(`Ubah nominal untuk ${record.name||'akun ini'}\\nNominal saat ini: Rp ${formatNumber(currentAmount)}\\n\\nMasukkan nominal baru (angka saja):`,formatNumber(currentAmount));
+            if(input===null)return;
+            const cleaned=String(input).replace(/[^0-9]/g,'');
+            const newAmount=Number(cleaned);
+            if(!cleaned||!Number.isSafeInteger(newAmount)||newAmount<=0)return alert('Nominal baru tidak valid. Masukkan angka lebih dari Rp 0.');
+            if(newAmount===currentAmount)return;
+            const oldAmount=record.amount;
+            record.amount=newAmount;
+            const accountRecords=getFinanceAccountRecords(record.category,record.name).slice().sort((a,b)=>{
+                const da=String(a.date||financeRecordDate(a)||'');
+                const db=String(b.date||financeRecordDate(b)||'');
+                return da.localeCompare(db)||(Number(a.createdAt||0)-Number(b.createdAt||0));
+            });
+            let running=0, invalid=false;
+            for(const item of accountRecords){
+                running+=(Number(item.amount)||0)*financeRecordEffect(item);
+                if(running<0){invalid=true;break;}
+            }
+            if(invalid){
+                record.amount=oldAmount;
+                return alert('Nominal tidak dapat diubah karena akan membuat saldo akun menjadi minus pada riwayat berikutnya.');
+            }
+            saveAllState();
+            recalculateBalances();
+            renderFinanceAccountHistory();
+            renderFinanceRecords(true);
+            if(appsScriptUrl)sendToGoogleSheets().catch(console.error);
+            alert(`Nominal berhasil diubah menjadi Rp ${formatNumber(newAmount)}.`);
+        }
+        function deleteFinanceMovement(encodedId){
+            const id=decodeURIComponent(String(encodedId||''));
+            const record=financeRecords.find(r=>String(r.id)===id);
+            if(!record)return alert('Riwayat proses tidak ditemukan.');
+            const label=record.movement==='WITHDRAW'?'Pengambilan uang':record.movement==='DEPOSIT'?'Tambahan titipan':record.movement==='REPAY'?'Pembayaran / pengembalian':record.movement==='LOAN'?'Tambahan pinjaman':'Saldo awal / pemasukan';
+            if(!confirm(`Hapus riwayat "${label}" sebesar Rp ${formatNumber(Number(record.amount)||0)}? Saldo akun akan dihitung ulang.`))return;
+            financeRecords=financeRecords.filter(r=>String(r.id)!==id);
+            saveAllState();
+            recalculateBalances();
+            renderFinanceAccountHistory();
+            renderFinanceRecords(true);
+            if(appsScriptUrl)sendToGoogleSheets().catch(console.error);
+            alert('Riwayat berhasil dihapus dan saldo telah dihitung ulang.');
+        }
+        function addFinanceMovement(event){
+            event.preventDefault();const a=window.financeActiveAccount;if(!a)return;const type=document.getElementById('financeMovementType').value;const amount=parseCurrencyValue(document.getElementById('financeMovementAmount').value);const date=document.getElementById('financeMovementDate').value;const period=financePeriodFromDate(date);const note=document.getElementById('financeMovementNote').value.trim();
+            if(!date)return alert('Silakan pilih tanggal.');if(amount<=0)return alert('Nominal harus lebih dari Rp 0.');
+            const reduces=type==='WITHDRAW'||type==='REPAY';const current=getFinanceAccountBalance(a.category,a.name);if(reduces&&amount>current)return alert(`Nominal melebihi saldo tersedia. Saldo saat ini Rp ${formatNumber(current)}.`);
+            if(a.category==='IN'&&!['WITHDRAW','DEPOSIT'].includes(type))return alert('Jenis proses tidak sesuai akun IN.');if(a.category==='OUT'&&!['REPAY','LOAN'].includes(type))return alert('Jenis proses tidak sesuai akun OUT.');
+            financeRecords.unshift({id:`FIN-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,category:a.category,name:a.name,period,date,amount,note,movement:type,createdAt:new Date().toISOString()});saveAllState();recalculateBalances();renderFinanceAccountHistory();renderFinanceRecords(true);if(appsScriptUrl)sendToGoogleSheets().catch(console.error);document.getElementById('financeMovementAmount').value='';document.getElementById('financeMovementNote').value='';alert('Proses berhasil disimpan. Saldo nama tersebut sudah diperbarui.');
+        }
+        function closeFinanceAccountModal(){document.getElementById('financeAccountModal').classList.add('hidden');window.financeActiveAccount=null;}
+        function deleteFinanceAccount(encodedName){const name=decodeURIComponent(encodedName);const records=getFinanceAccountRecords(financeActiveCategory,name);if(!records.length)return;if(!confirm(`Hapus seluruh riwayat ${records.length} proses milik ${name}?`))return;financeRecords=financeRecords.filter(r=>!(r.category===financeActiveCategory&&String(r.name||'').trim().toLocaleLowerCase('id-ID')===name.trim().toLocaleLowerCase('id-ID')));saveAllState();recalculateBalances();renderFinanceRecords(true);if(appsScriptUrl)sendToGoogleSheets().catch(console.error);}
+        function deleteFinanceRecord(encoded){const id=decodeURIComponent(encoded),r=financeRecords.find(x=>String(x.id)===id);if(!r||!confirm(`Hapus data ${r.category} milik ${r.name}?`))return;financeRecords=financeRecords.filter(x=>String(x.id)!==id);saveAllState();recalculateBalances();renderFinanceRecords(false);if(appsScriptUrl)sendToGoogleSheets().catch(console.error);}
+        function deleteAllFinanceRecords(){const n=financeRecords.filter(r=>r.category===financeActiveCategory).length;if(!n)return alert(`Belum ada data ${financeActiveCategory} yang dapat dihapus.`);const label=financeActiveCategory==='IN'?'IN (uang titipan)':'OUT (uang dipinjam orang)';if(!confirm(`Yakin menghapus SELURUH ${n} data ${label}? Tindakan ini tidak dapat dibatalkan.`))return;financeRecords=financeRecords.filter(r=>r.category!==financeActiveCategory);saveAllState();recalculateBalances();renderFinanceRecords(true);if(appsScriptUrl)sendToGoogleSheets().catch(console.error);}
+
+        function toggleBackupMenu() {
+            const menu = document.getElementById('backupMenu');
+            if (menu) menu.classList.toggle('hidden');
+        }
+
+        function exportDataBackup() {
+            const backupData = {
+                version: '2.1',
+                timestamp: new Date().toISOString(),
+                transactions,
+                contacts,
+                financeRecords,
+                baseCash,
+                baseSetor
+            };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData, null, 2));
+            const dlAnchor = document.createElement('a');
+            dlAnchor.setAttribute("href", dataStr);
+            dlAnchor.setAttribute("download", `finalcom_backup_${new Date().toISOString().slice(0,10)}.json`);
+            document.body.appendChild(dlAnchor);
+            dlAnchor.click();
+            dlAnchor.remove();
+            toggleBackupMenu();
+        }
+
+        function importDataBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && Array.isArray(parsed.transactions)) {
+                        transactions = parsed.transactions;
+                        if (Array.isArray(parsed.contacts)) contacts = parsed.contacts;
+                        if (Array.isArray(parsed.financeRecords)) financeRecords = parsed.financeRecords;
+                        if (typeof parsed.baseCash === 'number') baseCash = parsed.baseCash;
+                        if (typeof parsed.baseSetor === 'number') baseSetor = parsed.baseSetor;
+                        saveAllState();
+                        recalculateBalances();
+                        renderTable();
+                        renderSavedContacts();
+                        alert('Data cadangan berhasil dipulihkan dengan sempurna!');
+                    } else {
+                        throw new Error('Format file tidak valid');
+                    }
+                } catch (err) {
+                    alert('Gagal memulihkan data: Berkas tidak valid.');
+                }
+            };
+            reader.readAsText(file);
+            toggleBackupMenu();
+        }
+    </script>
+
+    <!-- Bank Picker: satu kolom dengan pencarian di dalam daftar -->
+    <div id="bankPickerModal" class="fixed inset-0 z-[100] hidden" onclick="if(event.target===this) closeBankPicker()">
+        <div class="absolute inset-0 bg-slate-950/50" onclick="closeBankPicker()"></div>
+        <div class="absolute inset-x-0 bottom-0 mx-auto w-full max-w-xl bg-white rounded-t-3xl shadow-2xl overflow-hidden flex flex-col" style="max-height:82vh">
+            <div class="flex justify-center pt-3 pb-2">
+                <div class="w-12 h-1.5 rounded-full bg-slate-200"></div>
+            </div>
+            <div class="px-5 py-3 border-b border-slate-200 text-center">
+                <h3 class="text-base font-extrabold text-slate-900">Daftar Bank</h3>
+            </div>
+            <div class="p-4 border-b border-slate-100">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input id="bankPickerSearch" type="search" placeholder="Cari bank di sini..." autocomplete="off" oninput="renderBankPickerOptions()" class="w-full pl-11 pr-4 py-3.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-blue-500">
+                </div>
+            </div>
+            <div id="bankPickerOptions" class="overflow-y-auto px-5 pb-6" style="overscroll-behavior:contain"></div>
+        </div>
+    </div>
+
+</body>
+</html>
