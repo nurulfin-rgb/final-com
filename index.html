@@ -861,7 +861,7 @@
                     <div id="rcpRekBlock" class="hidden pt-1 text-[11px]">
                         <p id="rcpRek" class="text-slate-700">REK: -</p>
                     </div>
-                    <div id="rcpSetorCatatanBlock" class="hidden pt-1 space-y-0.5 text-[11px]">
+                    <div id="rcpSetorCatatanBlock" class="hidden pt-3 pb-3 space-y-0.5 text-[11px]">
                         <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">CATATAN</p>
                         <p id="rcpSetorCatatanText" class="font-bold text-slate-900 uppercase break-words">-</p>
                     </div>
@@ -2407,11 +2407,12 @@
             if (trx.tipe === 'SETOR TUNAI') {
                 text += `REK: ${trx.rekening || '-'}\n`;
                 if (trx.catatan && String(trx.catatan).trim()) {
+                    text += '\n';
                     text += 'CATATAN\n';
                     text += BOLD_ON + `${String(trx.catatan).toUpperCase()}\n` + BOLD_OFF;
                 }
             }
-            text += '\nPENGIRIM\n';
+            text += '\n\nPENGIRIM\n';
             text += BOLD_ON + `A/N ${trx.pengirim.toUpperCase()}\n` + BOLD_OFF;
             text += LINE;
             text += BOLD_ON + 'BERHASIL\n' + BOLD_OFF;
