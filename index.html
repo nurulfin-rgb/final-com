@@ -1314,6 +1314,17 @@
                     localStorage.setItem(STORAGE_KEYS.FINANCE_RECORDS, JSON.stringify(financeRecords));
                     if (typeof renderFinanceRecords === 'function') renderFinanceRecords(true);
                 }
+                // Nilai saldo otoritatif berasal dari server. Snapshot perangkat lama
+                // tidak boleh mengembalikan baseCash/baseSetor ke nominal sebelumnya.
+                if (data.baseCash !== undefined) {
+                    baseCash = Number(data.baseCash) || 0;
+                    localStorage.setItem(STORAGE_KEYS.BASE_CASH, String(baseCash));
+                }
+                if (data.baseSetor !== undefined) {
+                    baseSetor = Number(data.baseSetor) || 0;
+                    localStorage.setItem(STORAGE_KEYS.BASE_SETOR, String(baseSetor));
+                }
+                recalculateBalances();
             } else {
                 lastAppliedCloudUpdate = snapshot.updatedAt;
             }
@@ -2718,31 +2729,72 @@
         async function saveEditedBalance() {
             const inputEl = document.getElementById('editBalanceInput');
             const desiredFinalVal = parseCurrencyValue(inputEl.value);
+            if (!Number.isFinite(desiredFinalVal) || desiredFinalVal < 0) {
+                alert('Masukkan nominal saldo yang benar.');
+                return;
+            }
+            if (!supabaseClient || !supabaseSyncReady) {
+                alert('Supabase belum Online. Pengaturan saldo belum disimpan. Silakan tunggu sampai status Online lalu coba lagi.');
+                return;
+            }
 
             let totalSetorSum = 0;
             let totalTarikSum = 0;
-
             transactions.forEach(t => {
-                if (t.tipe === 'SETOR TUNAI' || t.tipe === 'SAMSAT ONLINE') {
-                    totalSetorSum += Number(t.nominal) || 0;
-                } else if (t.tipe === 'TARIK TUNAI') {
-                    totalTarikSum += Number(t.nominal) || 0;
-                }
+                if (t.tipe === 'SETOR TUNAI' || t.tipe === 'SAMSAT ONLINE') totalSetorSum += Number(t.nominal) || 0;
+                else if (t.tipe === 'TARIK TUNAI') totalTarikSum += Number(t.nominal) || 0;
             });
 
-            // Sesuaikan baseCash / baseSetor agar hasil perhitungan akhir persis sama dengan nominal yang diinput
+            const previousCash = baseCash;
+            const previousSetor = baseSetor;
+            let targetKey;
+            let newBaseValue;
             if (editingBalanceTarget === 'cash') {
-                baseCash = desiredFinalVal + totalTarikSum - totalSetorSum;
+                targetKey = 'cash';
+                newBaseValue = desiredFinalVal + totalTarikSum - totalSetorSum;
+                baseCash = newBaseValue;
             } else if (editingBalanceTarget === 'setor') {
-                baseSetor = desiredFinalVal + totalSetorSum - totalTarikSum;
+                targetKey = 'setor';
+                newBaseValue = desiredFinalVal + totalSetorSum - totalTarikSum;
+                baseSetor = newBaseValue;
+            } else {
+                alert('Jenis saldo tidak dikenali.');
+                return;
             }
 
-            saveAllState();
-            recalculateBalances();
-            closeModal('editBalanceModal');
-
-            // Sinkronkan saldo terbaru ke Google Spreadsheet agar semua perangkat ikut berubah
-            await sendToGoogleSheets();
+            const button = document.querySelector('#editBalanceModal button[onclick="saveEditedBalance()"]');
+            if (button) { button.disabled = true; button.textContent = 'Menyimpan...'; }
+            try {
+                // Pengaturan saldo dikirim lewat RPC khusus, bukan snapshot seluruh aplikasi.
+                // PostgreSQL mengubah hanya satu kolom saldo sehingga transaksi dari HP lain
+                // tidak dapat menimpa pengaturan saldo yang baru.
+                const { data, error } = await supabaseClient.rpc('finalcom_update_balance', {
+                    p_target: targetKey,
+                    p_value: newBaseValue,
+                    p_origin: SUPABASE_CLIENT_ID
+                });
+                if (error) throw error;
+                if (!data || typeof data !== 'object') throw new Error('Server tidak mengembalikan saldo terbaru.');
+                if (data.baseCash !== undefined) baseCash = Number(data.baseCash) || 0;
+                if (data.baseSetor !== undefined) baseSetor = Number(data.baseSetor) || 0;
+                localStorage.setItem(STORAGE_KEYS.BASE_CASH, String(baseCash));
+                localStorage.setItem(STORAGE_KEYS.BASE_SETOR, String(baseSetor));
+                lastAppliedCloudUpdate = Math.max(lastAppliedCloudUpdate, Number(data.updatedAt) || 0);
+                recalculateBalances();
+                closeModal('editBalanceModal');
+                setSupabaseSyncStatus('Pengaturan saldo tersimpan', 'ok');
+            } catch (error) {
+                baseCash = previousCash;
+                baseSetor = previousSetor;
+                localStorage.setItem(STORAGE_KEYS.BASE_CASH, String(baseCash));
+                localStorage.setItem(STORAGE_KEYS.BASE_SETOR, String(baseSetor));
+                recalculateBalances();
+                console.error('Gagal menyimpan pengaturan saldo:', error);
+                setSupabaseSyncStatus('Gagal menyimpan saldo', 'error');
+                alert('Pengaturan saldo belum tersimpan di Supabase. Nominal lokal dikembalikan agar tidak memberi kesan berhasil.\n\n' + (error.message || error));
+            } finally {
+                if (button) { button.disabled = false; button.textContent = 'Simpan'; }
+            }
         }
 
         // -------------------------------------------------------------
